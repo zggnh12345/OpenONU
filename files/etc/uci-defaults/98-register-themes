@@ -1,0 +1,8 @@
+#!/bin/sh
+# Register all installed themes unconditionally on sysupgrade (PKG_UPGRADE=1).
+# 30_luci-theme-argon skips registration when PKG_UPGRADE=1; 99_luci-theme-openonu
+# runs afterwards and sets the default theme to OpenONU.
+[ -d /www/luci-static/argon ] && uci -q set luci.themes.Argon="/luci-static/argon"
+[ -d /www/luci-static/openonu ] && uci -q set luci.themes.OpenONU="/luci-static/openonu"
+uci commit luci
+exit 0
