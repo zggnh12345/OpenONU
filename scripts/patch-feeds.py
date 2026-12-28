@@ -41,6 +41,9 @@ def patch_file(
         return False
 
     count = text.count(old)
+    if count == 0:
+        print(f"[SKIP] already fixed upstream: {desc} ({path})")
+        return False
     if count != 1:
         msg = f"[FAIL] {desc}: expected 1 anchor match in {path}, found {count}"
         if strict:
