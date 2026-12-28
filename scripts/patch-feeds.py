@@ -477,6 +477,18 @@ def main() -> int:
             strict=args.strict,
         )
 
+    # 7g. luci-app-rtl9617c-qos-v2 DPI kmod: kernel 7.4 moved mac_pton() to <linux/hex.h>
+    dpi_proc = rtl_feed / "luci-app-rtl9617c-qos-v2/kmod/dpi_proc.c"
+    if dpi_proc.is_file():
+        patch_file(
+            dpi_proc,
+            marker="#include <linux/hex.h>",
+            old="#include <linux/etherdevice.h>\n",
+            new="#include <linux/etherdevice.h>\n#include <linux/hex.h>\n",
+            desc="luci-app-rtl9617c-qos-v2 dpi_proc include linux/hex.h for mac_pton on 7.4",
+            strict=args.strict,
+        )
+
     # 7f. rtl9617c_toys: restore missing BuildPackage signature on luci-app-rtl9617c-client-stats
     toys_cs_mk = root / "feeds/rtl9617c_toys/luci-app-rtl9617c-client-stats/Makefile"
     if toys_cs_mk.is_file():
