@@ -10,3 +10,4 @@ src-git rtl9617c https://github.com/crysister/rtl9617c-packages.git^b136438dd786
 src-git rtl9617c_toys https://github.com/crysister/rtl9617c-toys.git^7561dee9053e766d3a2a16adc251b62b688b3e98
 src-git bcm685xx https://github.com/crysister/bcm685xx-packages.git^abfd3669c8e98a3356eab94f25356b7c3c704ea2
 src-git momo https://github.com/nikkinikki-org/OpenWrt-momo.git^201584dde933e9b1b094bca313719466cd1a3910
+src-git immortalwrt_luci https://github.com/immortalwrt/luci.git^6839c87b4da0e8274ab6c0948e688c26447c1547
