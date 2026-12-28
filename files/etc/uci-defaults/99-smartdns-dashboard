@@ -1,0 +1,6 @@
+#!/bin/sh
+# Enable SmartDNS WebUI dashboard plugin (smartdns-ui) on port 6080.
+uci -q set smartdns.@smartdns[0].ui="1"
+uci -q set smartdns.@smartdns[0].ui_port="6080"
+uci -q commit smartdns
+exit 0
