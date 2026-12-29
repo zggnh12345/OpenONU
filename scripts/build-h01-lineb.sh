@@ -17,6 +17,8 @@ echo "=== [1] feeds update + patch + install + DDNS IPFILE 同步补丁 ==="
 rm -rf feeds/immortalwrt_luci feeds/immortalwrt_luci.index package/feeds/immortalwrt_luci
 python3 scripts/patch-feeds.py --strict
 ./scripts/feeds install -a
+cp "$TOPDIR/openwrt-support/smartdns/Makefile" feeds/packages/net/smartdns/Makefile
+cp -a "$TOPDIR/openwrt-support/luci-app-smartdns/." feeds/luci/applications/luci-app-smartdns/
 for p in feeds/packages/lang/rust/Makefile package/lang/rust/Makefile; do [ -f "$p" ] && sed -i 's/download-ci-llvm=true/download-ci-llvm=if-unchanged/g' "$p"; done || true
 DDNS_PATCH=patches/ddns-scripts/0001-dynamic_dns_updater-sync-ipfile.patch
 if ! grep -q 'sync registered IP' feeds/packages/net/ddns-scripts/files/usr/lib/ddns/dynamic_dns_updater.sh; then
@@ -71,7 +73,7 @@ for sym in \
   CONFIG_TARGET_rtl9617c=y CONFIG_TARGET_rtl9617c_generic=y \
   CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_youhua_pt1500_h01_2p5g=y \
   CONFIG_TARGET_ROOTFS_SQUASHFS=y CONFIG_TARGET_ROOTFS_INITRAMFS=y \
-  CONFIG_PACKAGE_luci=y CONFIG_PACKAGE_luci-i18n-base-zh-cn=y   CONFIG_PACKAGE_smartdns=y CONFIG_PACKAGE_luci-app-smartdns=y \
+  CONFIG_PACKAGE_luci=y CONFIG_PACKAGE_luci-i18n-base-zh-cn=y   CONFIG_PACKAGE_smartdns=y CONFIG_PACKAGE_luci-app-smartdns=y CONFIG_PACKAGE_smartdns-ui=y CONFIG_PACKAGE_luci-app-smartdns_INCLUDE_WebUI=y \
   CONFIG_PACKAGE_momo=y CONFIG_PACKAGE_luci-app-momo=y \
   CONFIG_PACKAGE_luci-i18n-momo-zh-cn=y CONFIG_PACKAGE_sing-box=y \
   CONFIG_PACKAGE_kmod-inet-diag=y CONFIG_PACKAGE_kmod-netlink-diag=y \
@@ -138,7 +140,7 @@ echo "rootfs: $rootfs"
 [ -x "$binpath" ]
 bad=$(find "$rootfs" \( -name 'mihomo' -o -name 'mihomo-stable' -o -name 'mihomo-alpha' -o -name 'clash-meta' -o -name '*clashoo*' -o -path '*/clashoo/*' -o -name '*homeproxy*' -o -path '*/homeproxy/*' -o -name '*rtp2httpd*' -o -path '*/rtp2httpd/*' \) -print)
 [ -z "$bad" ] || { echo "BAD FILES: $bad"; exit 1; }
-for f in etc/config/momo etc/init.d/momo etc/uci-defaults/99_init_momo usr/share/luci/menu.d/zz-menu-order.json etc/uci-defaults/99_luci-theme-openonu etc/config/fwupdate usr/lib/ddns/dynamic_dns_updater.sh; do
+for f in etc/config/momo etc/init.d/momo etc/uci-defaults/99_init_momo usr/share/luci/menu.d/zz-menu-order.json etc/uci-defaults/99_luci-theme-openonu etc/config/fwupdate usr/lib/ddns/dynamic_dns_updater.sh usr/lib/smartdns_ui.so usr/share/smartdns/wwwroot/index.html etc/uci-defaults/99-smartdns-dashboard www/luci-static/resources/view/smartdns/smartdns.js; do
   [ -f "$rootfs/$f" ] || { echo "MISSING ROOTFS FILE: /$f"; exit 1; }
 done
 grep -q "option repo 'zggnh12345/OpenONU'" "$rootfs/etc/config/fwupdate" || { echo "BAD fwupdate repo"; exit 1; }
@@ -156,6 +158,12 @@ print("effective services order:",rows)
 expect=[(10,"admin/services/momo"),(20,"admin/services/smartdns"),(30,"admin/services/ddns"),(99,"admin/services/upnp")]
 assert rows==expect, (rows,expect)
 PYEOF
+grep -q '^smartdns-ui ' "$manifest" || { echo "MISSING PACKAGE: smartdns-ui"; exit 1; }
+grep -q '^libstd-rust' "$manifest" || { echo "MISSING PACKAGE: libstd-rust"; exit 1; }
+grep -q '^luci-app-smartdns - 1.2025.47.2' "$manifest" || { echo "BAD luci-app-smartdns version"; exit 1; }
+grep -q 'isSmartdnsUiAvailable' "$rootfs/www/luci-static/resources/view/smartdns/smartdns.js" || { echo "BAD WebUI button code"; exit 1; }
+grep -q 'Open the WebUI' "$rootfs/www/luci-static/resources/view/smartdns/smartdns.js" || { echo "BAD WebUI button label"; exit 1; }
+if grep -A4 'li\[unselectable\]' "$rootfs/www/luci-static/openonu/cascade.css" | grep -q 'pointer-events: none'; then echo "BAD custom input pointer-events"; exit 1; fi
 echo "OPENONU 7.4 FULL VERIFIED OK"
 echo "manifest packages: $(grep -c . "$manifest")"
 ls -lh bin/targets/rtl9617c/generic/*.itb

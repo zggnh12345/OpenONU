@@ -102,6 +102,11 @@ jobs:
             h01-lineb-ccache-${{ hashFiles('configs/*.config', 'feeds.conf.default') }}-
             h01-lineb-ccache-
 
+      - name: Setup Node.js for smartdns-ui
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Build H01 firmware (strict -j8)
         env:
           BUILD_VERSION: ${{ steps.ver.outputs.version }}
