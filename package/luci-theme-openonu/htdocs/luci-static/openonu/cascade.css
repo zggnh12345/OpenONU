@@ -1013,7 +1013,6 @@ textarea { width: 100%; min-height: 96px; }
 }
 .cbi-dropdown[open] > ul.dropdown > li[unselectable] {
 	opacity: 0.55;
-	pointer-events: none;
 }
 .cbi-dropdown[open] .hide-open,
 .cbi-dropdown:not([open]) .hide-close {
