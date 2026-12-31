@@ -26,6 +26,9 @@ python3 scripts/patch-feeds.py --strict
 ./scripts/feeds install -a
 cp "$TOPDIR/openwrt-support/smartdns/Makefile" feeds/packages/net/smartdns/Makefile
 cp -a "$TOPDIR/openwrt-support/luci-app-smartdns/." feeds/luci/applications/luci-app-smartdns/
+# cp -a keeps old mtimes; drop the metadata cache so overlays (smartdns-ui,
+# INCLUDE_WebUI) are re-scanned instead of reusing stale tmp/.packageinfo
+rm -f tmp/.packageinfo tmp/.config-package.in
 for p in feeds/packages/lang/rust/Makefile package/lang/rust/Makefile; do [ -f "$p" ] && sed -i 's/download-ci-llvm=true/download-ci-llvm=if-unchanged/g' "$p"; done || true
 DDNS_PATCH=patches/ddns-scripts/0001-dynamic_dns_updater-sync-ipfile.patch
 if ! grep -q 'sync registered IP' feeds/packages/net/ddns-scripts/files/usr/lib/ddns/dynamic_dns_updater.sh; then
