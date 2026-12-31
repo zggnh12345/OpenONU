@@ -8,73 +8,112 @@ shift
 
 log_file="$(uci -q get smartdns.@smartdns[0].log_file)"
 list_file="${log_file:-/var/log/smartdns/smartdns.log}"
+audit_file="$(uci -q get smartdns.@smartdns[0].audit_log_file)"
+audit_list_file="${audit_file:-/var/log/smartdns/smartdns-audit.log}"
 
 case "$action" in
       tail)
             if [ ! -e "$list_file" ]; then
                   echo "Log file does not exist."
             fi
-            # read log
             tail -n 5000 "$list_file"
             ;;
       clear_log)
-            # clear log
             > "$list_file"
             ;;
       stats)
-            # Lightweight JSON stats for the LuCI dashboard (no smartdns-ui.so).
-            tail -n 2000 "$list_file" 2>/dev/null | awk '
-            function esc(s) {
-                gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s);
-                gsub(/\t/, " ", s); gsub(/\r/, " ", s);
-                return s;
+            # JSON stats for the lite dashboard, parsed from the audit log.
+            # Audit line format (smartdns src/dns_server/audit.c):
+            # [YYYY-MM-DD HH:MM:SS,mmm] client query domain, type N, time Xms, speed: Y.Yms, group G, result ...
+            tail -n 20000 "$audit_list_file" 2>/dev/null | awk '
+            function esc(s) { gsub(/\\/,"\\\\",s); gsub(/"/,"\\\"",s); gsub(/\t/," ",s); gsub(/\r/," ",s); return s; }
+            function top20(arr, cap,   i, k, best, bk, out, n) {
+                n = 0; out = "";
+                while (n < cap) {
+                    best = -1; bk = "";
+                    for (k in arr) {
+                        if (arr[k] > best) { best = arr[k]; bk = k; }
+                    }
+                    if (best < 0) break;
+                    if (out != "") out = out ",";
+                    out = out "[\"" esc(bk) "\"," arr[bk] "]";
+                    delete arr[bk];
+                    n++;
+                }
+                return out;
+            }
+            BEGIN {
+                now = systime();
+                for (i = 23; i >= 0; i--) {
+                    h = strftime("%Y-%m-%d %H", now - i * 3600);
+                    hours[nh++] = h; hcnt[h] = 0;
+                }
+                for (i = 13; i >= 0; i--) {
+                    d = strftime("%Y-%m-%d", now - i * 86400);
+                    days[nd++] = d; dcnt[d] = 0;
+                }
+                for (i = 11; i >= 0; i--) {
+                    m = strftime("%Y-%m-%d %H:%M", now - i * 60);
+                    mins[nm++] = m; mcnt[m] = 0;
+                }
+                hkey = strftime("%Y-%m-%d %H", now);
+                mkey = strftime("%Y-%m-%d %H:%M", now);
             }
             {
-                lines++;
-                line = $0;
-                n = 20;
-                if (n > length(line)) n = length(line);
-                if (n > 0) tail[(lines - 1) % 20] = line;
-                if (match($0, /[0-9][0-9]:[0-9][0-9]/)) {
-                    h = substr($0, RSTART, 5);
-                    cnt[h]++;
-                    if (!(h in seen)) { seen[h] = 1; order[++nh] = h; }
+                total++;
+                ts = substr($0, 2, 19);
+                date = substr(ts, 1, 10);
+                hk = date " " substr(ts, 12, 2);
+                if (hk in hcnt) hcnt[hk]++;
+                if (date in dcnt) dcnt[date]++;
+                mk = date " " substr(ts, 12, 5);
+                if (mk in mcnt) mcnt[mk]++;
+                n = split($0, p, /, /);
+                p1 = p[1];
+                sub(/^\[[^]]*\] /, "", p1);
+                qi = index(p1, " query ");
+                if (qi > 0) {
+                    client = substr(p1, 1, qi - 1);
+                    domain = substr(p1, qi + 7);
+                    clients[client]++;
+                    domains[domain]++;
                 }
-                low = tolower(line);
-                if (low ~ /error|warn|fail/) errors++;
-                if (low ~ /cache hit|cached|hit cache/) hits++;
-                if (low ~ /query/) queries++;
-                if (low ~ /block|deny|drop/) blocked++;
+                if (n >= 3) {
+                    t = p[3]; sub(/^time /, "", t); sub(/ms$/, "", t);
+                    if (t ~ /^[0-9]+$/) { tsum += t; tcnt2++; }
+                }
+                if (n >= 6) {
+                    r = p[6]; sub(/^result /, "", r);
+                    if (r == "" || r ~ /[Bb]lock|[Dd]eny|[Rr]efuse/) blocked++;
+                    else if (r ~ /cache|[Cc]ached/) cached++;
+                    if (r != "" && total <= 5000) rhist[r]++;
+                }
             }
             END {
-                if (lines > 0 && queries > 0)
-                    rate = int(hits * 1000 / queries + 0.5) / 10;
-                else if (lines > 0)
-                    rate = int(hits * 1000 / lines + 0.5) / 10;
-                else rate = 0;
+                if (tcnt2 > 0) avg = int(tsum * 10 / tcnt2 + 0.5) / 10; else avg = 0;
+                if (total > 0) rate = int(cached * 1000 / total + 0.5) / 10; else rate = 0;
                 if (rate > 100) rate = 100;
-                printf "{\"lines\":%d,\"errors\":%d,\"cache_hits\":%d,\"queries\":%d,\"blocked\":%d,\"cache_hit_rate\":%s,\"log_file\":\"%s\",\"hours\":[",
-                    lines, errors, hits, queries, blocked, rate, esc("'"$list_file"'");
-                for (i = 1; i <= nh; i++) {
-                    if (i > 1) printf ",";
-                    printf "\"%s\"", esc(order[i]);
-                }
+                q60 = mcnt[mkey];
+                printf "{\"total\":%d,\"blocked\":%d,\"cached\":%d,\"hit_rate\":%s,\"avg_time\":%s,\"qps\":%d,",
+                    total, blocked, cached, rate, avg, q60;
+                printf "\"audit_file\":\"%s\",\"hours\":[", esc("'"$audit_list_file"'");
+                for (i = 0; i < nh; i++) { if (i) printf ","; printf "\"%s\"", substr(hours[i], 6, 5); }
                 printf "],\"hour_counts\":[";
-                for (i = 1; i <= nh; i++) {
-                    if (i > 1) printf ",";
-                    printf "%d", cnt[order[i]];
-                }
-                printf "],\"tail\":[";
-                first = 1;
-                ntail = lines < 20 ? lines : 20;
-                start = lines > 20 ? lines % 20 : 0;
-                for (k = 0; k < ntail; k++) {
-                    i = (start + k) % 20;
-                    if (!(i in tail)) continue;
-                    if (!first) printf ",";
-                    first = 0;
-                    printf "\"%s\"", esc(tail[i]);
-                }
+                for (i = 0; i < nh; i++) { if (i) printf ","; printf "%d", hcnt[hours[i]]; }
+                printf "],\"days\":[";
+                for (i = 0; i < nd; i++) { if (i) printf ","; printf "\"%s\"", days[i]; }
+                printf "],\"day_counts\":[";
+                for (i = 0; i < nd; i++) { if (i) printf ","; printf "%d", dcnt[days[i]]; }
+                printf "],\"minutes\":[";
+                for (i = 0; i < nm; i++) { if (i) printf ","; printf "\"%s\"", substr(mins[i], 12, 5); }
+                printf "],\"minute_counts\":[";
+                for (i = 0; i < nm; i++) { if (i) printf ","; printf "%d", mcnt[mins[i]]; }
+                printf "],\"top_clients\":[";
+                printf "%s", top20(clients, 20);
+                printf "],\"top_domains\":[";
+                printf "%s", top20(domains, 20);
+                printf "],\"result_samples\":[";
+                printf "%s", top20(rhist, 8);
                 printf "]}\n";
             }'
             ;;

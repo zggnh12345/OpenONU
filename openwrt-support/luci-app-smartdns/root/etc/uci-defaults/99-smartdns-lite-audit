@@ -1,0 +1,7 @@
+#!/bin/sh
+# 开启审计日志（轻量仪表盘统计的数据来源），环形 2MB。
+uci -q set smartdns.@smartdns[0].enable_audit_log="1"
+uci -q set smartdns.@smartdns[0].audit_log_size="2M"
+uci -q set smartdns.@smartdns[0].audit_log_num="1"
+uci -q commit smartdns
+exit 0
