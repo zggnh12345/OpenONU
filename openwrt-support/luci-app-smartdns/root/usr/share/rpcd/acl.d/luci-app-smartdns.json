@@ -6,6 +6,7 @@
 			"file": {
 				"/etc/smartdns/*": [ "read" ],
 				"/usr/libexec/smartdns-call tail": [ "exec" ],
+				"/usr/libexec/smartdns-call stats": [ "exec" ],
 				"/usr/libexec/smartdns-call clear_log": [ "exec" ]
 			},
 			"ubus": {

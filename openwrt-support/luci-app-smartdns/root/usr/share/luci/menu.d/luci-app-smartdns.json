@@ -4,7 +4,7 @@
 		"order": 60,
 		"action": {
 			"type": "view",
-			"path": "smartdns/smartdns"
+			"path": "smartdns/dashboard"
 		},
 		"depends": {
 			"acl": [ "luci-app-smartdns" ],
@@ -12,7 +12,16 @@
 		}
 	},
 
+	"admin/services/smartdns/settings": {
+		"title": "SmartDNS 设置",
+		"action": {
+			"type": "view",
+			"path": "smartdns/smartdns"
+		}
+	},
+
 	"admin/services/smartdns/log": {
+		"title": "SmartDNS 日志",
 		"action": {
 			"type": "view",
 			"path": "smartdns/log"
