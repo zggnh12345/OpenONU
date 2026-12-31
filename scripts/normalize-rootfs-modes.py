@@ -105,7 +105,13 @@ def main():
                     want = cur | 0o050
                 else:
                     continue
-            if rel in secrets or rel.startswith('etc/dropbear/') or (
+            # ubusd_acl_load() rejects any ACL file with S_IWOTH|S_IWGRP|S_IXOTH
+            # or non-root owner, so 0755/0705 makes ubusd skip all ACLs and every
+            # non-root service (pppd/odhcpd/dnsmasq) fails ubus calls with Not found.
+            if (rel.startswith('usr/share/acl.d/') or
+                    rel.startswith('usr/share/rpcd/acl.d/')) and rel.endswith('.json'):
+                want = 0o644
+            elif rel in secrets or rel.startswith('etc/dropbear/') or (
                     rel.startswith('etc/ssh/') and '_key' in rel):
                 want = 0o600
             if stat.S_IMODE(st.st_mode) != want:
