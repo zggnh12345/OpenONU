@@ -410,6 +410,7 @@ else
 	-$(CP) -T $(mkfs_cur_target_dir).opkg/ $(mkfs_cur_target_dir)/etc/opkg/
 	rm -rf $(mkfs_cur_target_dir).opkg $(mkfs_cur_target_dir).conf
 endif
+	$(if $(OPENWRT_APK_NO_FAKEROOT),python3 $(TOPDIR)/scripts/normalize-rootfs-modes.py $(mkfs_cur_target_dir) $(TOPDIR)/bin $(STAGING_DIR_HOST)/bin/apk)
 	$(call package_manifest,$(mkfs_cur_target_dir),1) > $(mkfs_cur_target_dir).manifest
 	$(call prepare_rootfs,$(mkfs_cur_target_dir),$(TOPDIR)/files)
 
