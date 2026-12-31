@@ -43,9 +43,14 @@ opkg = \
 	--add-arch all:100 \
 	--add-arch $(if $(ARCH_PACKAGES),$(ARCH_PACKAGES),$(BOARD)):200
 
+# On hosts where fakeroot+apk fchownat clears group permission bits (all files
+# end up 705, incl. /etc/shadow world-readable), OPENWRT_APK_NO_FAKEROOT=1 runs
+# apk directly with --no-chown so package modes (600/644/755) are preserved;
+# mksquashfs4 -root-owned restores root:root ownership in the final image.
 apk = \
   IPKG_INSTROOT=$(1) \
-  $(FAKEROOT) $(STAGING_DIR_HOST)/bin/apk \
+  $(if $(OPENWRT_APK_NO_FAKEROOT),,$(FAKEROOT)) $(STAGING_DIR_HOST)/bin/apk \
+  $(if $(OPENWRT_APK_NO_FAKEROOT),--no-chown) \
 	--root $(1) \
 	--keys-dir $(if $(APK_KEYS),$(APK_KEYS),$(TOPDIR)) \
 	--no-logfile \
