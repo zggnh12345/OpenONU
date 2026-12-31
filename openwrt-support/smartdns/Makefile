@@ -129,8 +129,7 @@ ifdef CONFIG_PACKAGE_smartdns-ui
 	$(TAR) -C $(PKG_BUILD_DIR)/smartdns-webui --strip-components=1 -xf $(DL_DIR)/$(SMARTDNS_WEBUI_SOURCE)
 endif
 # ui=1 但插件不存在时不得写出 plugin 指令（保留旧配置升级到无插件固件会崩）
-	sed -i 's|^	\[ "$$ui" = "1" \] && {$$|	[ "$$ui" = "1" ] \&\& [ -f /usr/lib/smartdns_ui.so ] \&\& {|' \
-		$(PKG_BUILD_DIR)/package/openwrt/files/etc/init.d/smartdns
+	sed -i 's|^\t\[ "$$ui" = "1" \] && {$$|\t[ "$$ui" = "1" ] \&\& [ -f /usr/lib/smartdns_ui.so ] \&\& {|' $(PKG_BUILD_DIR)/package/openwrt/files/etc/init.d/smartdns
 endef
 
 define Build/Compile
