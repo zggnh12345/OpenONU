@@ -3,5 +3,10 @@
 uci -q set smartdns.@smartdns[0].enable_audit_log="1"
 uci -q set smartdns.@smartdns[0].audit_log_size="2M"
 uci -q set smartdns.@smartdns[0].audit_log_num="1"
+# B 固件不带 smartdns-ui 插件：保留的旧配置若 ui=1，init.d 会写出指向
+# 不存在插件的指令导致 smartdns 起不来（插件缺失时置 0 兜底）。
+[ -f /usr/lib/smartdns_ui.so ] || uci -q set smartdns.@smartdns[0].ui="0"
 uci -q commit smartdns
+# sysupgrade 保留设置会把旧固件的错误权限带过来（如 /etc/shadow 705），兜底收紧
+chmod 600 /etc/shadow /etc/ppp/chap-secrets 2>/dev/null
 exit 0

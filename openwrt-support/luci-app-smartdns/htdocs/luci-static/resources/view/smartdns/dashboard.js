@@ -31,7 +31,8 @@ const callRestart = function() {
 };
 
 function el(tag, cls, text) {
-	const n = E(tag, cls || '');
+	/* E() 两参数+字符串会被当作文本内容，必须用对象形式显式传 class */
+	const n = E(tag, { 'class': cls || '' });
 	if (text != null)
 		n.textContent = String(text);
 	return n;
