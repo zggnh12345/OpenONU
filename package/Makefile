@@ -149,7 +149,9 @@ define apk_install_rootfs
 		$$(cat $(TMP_DIR)/apk_install_list)
 	rm -rf $(TARGET_DIR)/run
 	$(CP) $(TARGET_DIR) $(TARGET_DIR_ORIG)
+	$(if $(OPENWRT_APK_NO_FAKEROOT),python3 $(TOPDIR)/scripts/normalize-rootfs-modes.py $(TARGET_DIR_ORIG) $(TOPDIR)/bin $(STAGING_DIR_HOST)/bin/apk)
 	$(call prepare_rootfs,$(TARGET_DIR),$(TOPDIR)/files)
+	$(if $(OPENWRT_APK_NO_FAKEROOT),python3 $(TOPDIR)/scripts/normalize-rootfs-modes.py $(TARGET_DIR) $(TOPDIR)/bin $(STAGING_DIR_HOST)/bin/apk)
 	rm -rf $(ROOTFS_CACHE)
 	mkdir -p $(ROOTFS_CACHE)
 	cp -a $(TARGET_DIR) $(ROOTFS_CACHE)/root
