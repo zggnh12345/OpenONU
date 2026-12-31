@@ -34,7 +34,7 @@ case "$action" in
                 line = $0;
                 n = 20;
                 if (n > length(line)) n = length(line);
-                if (n > 0) tail[n] = line;
+                if (n > 0) tail[(lines - 1) % 20] = line;
                 if (match($0, /[0-9][0-9]:[0-9][0-9]/)) {
                     h = substr($0, RSTART, 5);
                     cnt[h]++;
@@ -52,6 +52,7 @@ case "$action" in
                 else if (lines > 0)
                     rate = int(hits * 1000 / lines + 0.5) / 10;
                 else rate = 0;
+                if (rate > 100) rate = 100;
                 printf "{\"lines\":%d,\"errors\":%d,\"cache_hits\":%d,\"queries\":%d,\"blocked\":%d,\"cache_hit_rate\":%s,\"log_file\":\"%s\",\"hours\":[",
                     lines, errors, hits, queries, blocked, rate, esc("'"$list_file"'");
                 for (i = 1; i <= nh; i++) {
@@ -64,10 +65,11 @@ case "$action" in
                     printf "%d", cnt[order[i]];
                 }
                 printf "],\"tail\":[";
-                start = 20 - n + 1;
-                if (start < 1) start = 1;
                 first = 1;
-                for (i = start; i <= 20; i++) {
+                ntail = lines < 20 ? lines : 20;
+                start = lines > 20 ? lines % 20 : 0;
+                for (k = 0; k < ntail; k++) {
+                    i = (start + k) % 20;
                     if (!(i in tail)) continue;
                     if (!first) printf ",";
                     first = 0;
