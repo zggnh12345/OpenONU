@@ -13,7 +13,14 @@ export RTL9617C_CARGO="$HOME/.cargo/bin/cargo"
 export RTL9617C_USE_HOST_RUST=0
 
 echo "=== [1] feeds update + patch + install + DDNS IPFILE 同步补丁 ==="
-./scripts/feeds update -a || true
+# feeds update aborts and leaves a feed on its old commit when its working tree
+# still carries uncommitted patch-feeds edits; reset every feed repo first.
+for d in feeds/*/; do
+  [ -d "$d/.git" ] || continue
+  git -C "$d" reset --hard -q
+  git -C "$d" clean -fdq
+done
+./scripts/feeds update -a
 rm -rf feeds/immortalwrt_luci feeds/immortalwrt_luci.index package/feeds/immortalwrt_luci
 python3 scripts/patch-feeds.py --strict
 ./scripts/feeds install -a
