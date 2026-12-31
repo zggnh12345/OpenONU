@@ -50,7 +50,6 @@ opkg = \
 apk = \
   IPKG_INSTROOT=$(1) \
   $(if $(OPENWRT_APK_NO_FAKEROOT),,$(FAKEROOT)) $(STAGING_DIR_HOST)/bin/apk \
-  $(if $(OPENWRT_APK_NO_FAKEROOT),--no-chown) \
 	--root $(1) \
 	--keys-dir $(if $(APK_KEYS),$(APK_KEYS),$(TOPDIR)) \
 	--no-logfile \

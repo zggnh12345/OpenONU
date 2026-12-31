@@ -394,7 +394,7 @@ ifneq ($(CONFIG_USE_APK),)
 		$(apk_target) del --no-scripts \
 			$$($(apk_target) info | grep -xF $(foreach pkg,$(mkfs_packages_remove),-e '$(pkg)')))
 	$(if $(mkfs_packages_add), \
-		$(apk_target) add --no-scripts $(mkfs_packages_add))
+		$(apk_target) add $(if $(OPENWRT_APK_NO_FAKEROOT),--no-chown) --no-scripts $(mkfs_packages_add))
 else
 	rm -rf $(mkfs_cur_target_dir) $(mkfs_cur_target_dir).opkg
 	$(CP) $(TARGET_DIR_ORIG) $(mkfs_cur_target_dir)
