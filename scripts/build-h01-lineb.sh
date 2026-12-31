@@ -52,6 +52,10 @@ grep -q "lan) ipad=\${ipaddr:-\"${LAN_IP}\"}" "$CFG"
 grep -n 'lan) ipad=' "$CFG"
 
 echo "=== [4] firmware version (fwupdate revision) ==="
+if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+  echo "shallow clone detected; fetching full history so REV is not r1"
+  git fetch --unshallow --quiet origin || { echo "FAILED to unshallow repo; refusing to build r1"; exit 1; }
+fi
 REV="r$(git rev-list --count HEAD)-$(git rev-parse --short=10 HEAD)"
 printf '%s\n' "$REV" > version
 printf '\nVERSION_NUMBER:=%s\nVERSION_CODE:=%s\n' "$BUILD_VERSION" "$BUILD_VERSION" >> include/version.mk
@@ -81,6 +85,12 @@ for sym in \
   CONFIG_PACKAGE_kmod-nft-tproxy=y CONFIG_PACKAGE_kmod-tun=y \
   CONFIG_PACKAGE_luci-app-rtl9617c-pon=y CONFIG_PACKAGE_luci-app-rtl9617c-pe=y \
   CONFIG_PACKAGE_luci-app-rtl9617c-qos-v2=y CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2=y \
+  CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_OMCPROXY=y \
+  CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_RTP2HTTPD=y \
+  CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_MSD_LITE=y \
+  CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_UDPXY=y \
+  CONFIG_PACKAGE_rtp2httpd=y CONFIG_PACKAGE_msd_lite=y CONFIG_PACKAGE_udpxy=y CONFIG_PACKAGE_omcproxy=y \
+  CONFIG_PACKAGE_luci-proto-ppp=y CONFIG_PACKAGE_ppp-mod-pppoe=y CONFIG_PACKAGE_kmod-pppoe=y \
   CONFIG_PACKAGE_luci-app-rtl9617c-multiwan=y CONFIG_PACKAGE_luci-app-rtl9617c-status-temp=y \
   CONFIG_PACKAGE_luci-app-ddns=y CONFIG_PACKAGE_ddns-scripts=y \
   CONFIG_PACKAGE_ddns-scripts-cloudflare=y CONFIG_PACKAGE_ddns-scripts-services=y \
@@ -98,7 +108,6 @@ do
 done
 for sym in \
   CONFIG_SING_BOX_BUILD_NAIVE_OUTBOUND CONFIG_PACKAGE_libcronet \
-  CONFIG_PACKAGE_rtp2httpd CONFIG_PACKAGE_luci-app-rtp2httpd \
   CONFIG_PACKAGE_luci-app-openclash CONFIG_PACKAGE_luci-app-homeproxy \
   CONFIG_PACKAGE_clashoo CONFIG_PACKAGE_luci-app-clashoo \
   CONFIG_PACKAGE_dae CONFIG_PACKAGE_honk CONFIG_PACKAGE_xray-core CONFIG_PACKAGE_tailscale \
@@ -127,10 +136,10 @@ make -j8
 echo "=== [9] verify manifest + rootfs ==="
 manifest=$(ls -1 bin/targets/rtl9617c/generic/*.manifest | head -n 1)
 echo "Manifest: $manifest"
-for pkg in luci-theme-openonu smartdns luci-app-smartdns luci-i18n-smartdns-zh-cn sing-box momo luci-app-momo luci-i18n-momo-zh-cn luci-app-ddns ddns-scripts ddns-scripts-cloudflare ddns-scripts-services openssh-sftp-server fwupdate luci-app-fwupdate luci-i18n-fwupdate-zh-cn ucode-mod-math ucode-mod-socket luci-app-upnp wireguard-tools luci-app-rtl9617c-pon luci-app-rtl9617c-pe luci-app-rtl9617c-qos-v2 luci-app-rtl9617c-iptv-v2 luci-app-rtl9617c-multiwan luci-app-rtl9617c-status-temp kmod-inet-diag kmod-netlink-diag kmod-rtl9617c-dpi ethtool kmod-nft-bridge kmod-nft-queue kmod-nfnetlink-queue 6rd ds-lite kmod-sit kmod-ip6-tunnel kmod-iptunnel kmod-iptunnel4 kmod-iptunnel6 kmod-leds-gpio; do
+for pkg in luci-theme-openonu smartdns luci-app-smartdns luci-i18n-smartdns-zh-cn sing-box momo luci-app-momo luci-i18n-momo-zh-cn luci-app-ddns ddns-scripts ddns-scripts-cloudflare ddns-scripts-services openssh-sftp-server fwupdate luci-app-fwupdate luci-i18n-fwupdate-zh-cn ucode-mod-math ucode-mod-socket luci-app-upnp wireguard-tools luci-app-rtl9617c-pon luci-app-rtl9617c-pe luci-app-rtl9617c-qos-v2 luci-app-rtl9617c-iptv-v2 rtl9617c-iptv-msd rtl9617c-iptv-m2u-joiner rtp2httpd msd_lite udpxy omcproxy luci-app-rtl9617c-multiwan luci-app-rtl9617c-status-temp luci-proto-ppp ppp-mod-pppoe kmod-pppoe ppp kmod-inet-diag kmod-netlink-diag kmod-rtl9617c-dpi ethtool kmod-nft-bridge kmod-nft-queue kmod-nfnetlink-queue 6rd ds-lite kmod-sit kmod-ip6-tunnel kmod-iptunnel kmod-iptunnel4 kmod-iptunnel6 kmod-leds-gpio; do
   if ! grep -q "^$pkg " "$manifest"; then echo "MISSING PACKAGE: $pkg"; exit 1; fi
 done
-for pkg in rtp2httpd luci-app-rtp2httpd luci-app-openclash luci-app-homeproxy clashoo luci-app-clashoo dae honk vmlinux-btf xray-core tailscale luci-app-samba4 samba4-server luci-app-hd-idle hd-idle block-mount blkid kmod-usb3 kmod-usb-storage usbutils e2fsprogs mount-utils zram-swap luci-app-fttr luci-app-rtl9617c-fxs libcronet sing-box-tiny luci-theme-argon luci-app-sqm sqm-scripts kmod-ifb kmod-sched-cake; do
+for pkg in luci-app-openclash luci-app-homeproxy clashoo luci-app-clashoo dae honk vmlinux-btf xray-core tailscale luci-app-samba4 samba4-server luci-app-hd-idle hd-idle block-mount blkid kmod-usb3 kmod-usb-storage usbutils e2fsprogs mount-utils zram-swap luci-app-fttr luci-app-rtl9617c-fxs libcronet sing-box-tiny luci-theme-argon luci-app-sqm sqm-scripts kmod-ifb kmod-sched-cake; do
   if grep -q "^$pkg " "$manifest"; then echo "UNWANTED PACKAGE: $pkg"; exit 1; fi
 done
 binpath=$(find build_dir -maxdepth 8 -path '*/usr/bin/sing-box' -type f | head -n 1)
@@ -138,9 +147,9 @@ binpath=$(find build_dir -maxdepth 8 -path '*/usr/bin/sing-box' -type f | head -
 rootfs=${binpath%/usr/bin/sing-box}
 echo "rootfs: $rootfs"
 [ -x "$binpath" ]
-bad=$(find "$rootfs" \( -name 'mihomo' -o -name 'mihomo-stable' -o -name 'mihomo-alpha' -o -name 'clash-meta' -o -name '*clashoo*' -o -path '*/clashoo/*' -o -name '*homeproxy*' -o -path '*/homeproxy/*' -o -name '*rtp2httpd*' -o -path '*/rtp2httpd/*' \) -print)
+bad=$(find "$rootfs" \( -name 'mihomo' -o -name 'mihomo-stable' -o -name 'mihomo-alpha' -o -name 'clash-meta' -o -name '*clashoo*' -o -path '*/clashoo/*' -o -name '*homeproxy*' -o -path '*/homeproxy/*' \) -print)
 [ -z "$bad" ] || { echo "BAD FILES: $bad"; exit 1; }
-for f in etc/config/momo etc/init.d/momo etc/uci-defaults/99_init_momo usr/share/luci/menu.d/zz-menu-order.json etc/uci-defaults/99_luci-theme-openonu etc/config/fwupdate usr/lib/ddns/dynamic_dns_updater.sh usr/lib/smartdns_ui.so usr/share/smartdns/wwwroot/index.html etc/uci-defaults/99-smartdns-dashboard www/luci-static/resources/view/smartdns/smartdns.js; do
+for f in etc/config/momo etc/init.d/momo etc/uci-defaults/99_init_momo usr/share/luci/menu.d/zz-menu-order.json etc/uci-defaults/99_luci-theme-openonu etc/config/fwupdate usr/lib/ddns/dynamic_dns_updater.sh usr/lib/smartdns_ui.so usr/share/smartdns/wwwroot/index.html etc/uci-defaults/99-smartdns-dashboard www/luci-static/resources/view/smartdns/smartdns.js usr/bin/rtp2httpd etc/init.d/rtp2httpd usr/bin/msd_lite usr/bin/udpxy usr/sbin/omcproxy lib/netifd/ppp-up lib/netifd/proto/ppp.sh lib/netifd/netifd-proto.sh www/luci-static/resources/view/network/interfaces.js www/luci-static/resources/protocol/pppoe.js www/luci-static/resources/network.js etc/hotplug.d/iface/00-netstate usr/libexec/luci-peeraddr; do
   [ -f "$rootfs/$f" ] || { echo "MISSING ROOTFS FILE: /$f"; exit 1; }
 done
 grep -q "option repo 'zggnh12345/OpenONU'" "$rootfs/etc/config/fwupdate" || { echo "BAD fwupdate repo"; exit 1; }
